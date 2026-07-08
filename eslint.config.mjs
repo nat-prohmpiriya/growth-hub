@@ -13,6 +13,15 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  {
+    rules: {
+      // Dashboard pages fetch-on-select (useEffect → load(productId)); the
+      // loading flag set before await trips this rule. It's a performance hint,
+      // not a correctness bug — not worth pulling in react-query for an
+      // internal tool.
+      "react-hooks/set-state-in-effect": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

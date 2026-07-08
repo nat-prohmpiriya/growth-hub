@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# growth-hub
 
-## Getting Started
+Multi-product **marketing automation dashboard** (internal tool).
+Finds keyword/trend opportunities and drives content → distribution for every
+product we market (MuBazi, TaleLingo, and future ones).
 
-First, run the development server:
+- **Internal only** — single-admin, meant to run behind Tailscale, not public.
+- **Multi-product by design** — everything is scoped by `productId`. Adding a
+  product is an insert (via `/settings/products`), never a code change.
+- **Next.js only** — no FastAPI. Every integration (GSC, Trends, LLM, Discord)
+  has a Node path.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Structure (mirrors mubazi-app)
+
+```
+app/         Next.js routes (thin) + API route handlers
+backend/     db/ (mongoose connection) · models/ · repositories/ · schemas/ · lib/
+frontend/    components/ · lib/
+shared/      types/ · constants/
+proxy.ts     auth gate (Next 16 renamed middleware → proxy)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run (dev)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env.local   # fill MONGODB_URI, ADMIN_PASSWORD, SESSION_SECRET
+npm run dev                  # http://localhost:5000
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Env
 
-## Learn More
+| Var | Purpose |
+|-----|---------|
+| `MONGODB_URI` | SG1 cluster connection (no db in path) |
+| `MONGODB_DB_NAME` | `growth_hub` — separate DB, never mubazi/mubazi_dev |
+| `ADMIN_PASSWORD` | password typed on `/login` |
+| `SESSION_SECRET` | long random string; login cookie holds this value |
 
-To learn more about Next.js, take a look at the following resources:
+## Roadmap (phases)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Phase 0 ✅** — scaffold, Mongo, auth, `/settings/products`, overview
+- **Phase 1** — GSC keyword radar (`/keywords`) + Discord alert
+- **Phase 2** — Google Trends watcher (`/trends`)
+- **Phase 3** — LLM content pipeline (`/content`)
+- **Phase 4** — distribute (post queue → FB / LINE / Discord)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy (prod)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+SG2 (automation node), Docker/pm2, cron → `POST /api/jobs/*` (Phase 1+).
+Reached over Tailscale + `ADMIN_PASSWORD`.
